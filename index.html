@@ -277,27 +277,28 @@
                         </h3>
                         <span class="text-xs text-slate-500">150萬門檻分析</span>
                     </div>
-                    <div class="relative h-64 w-full flex items-center justify-center">
+                    <div class="relative h-64 w-full">
                         <canvas id="budgetChart"></canvas>
                     </div>
                 </div>
             </div>
 
-            <!-- 各範疇及子計畫採購進度總覽區塊 -->
+            <!-- 各申請單位採購進度總覽區塊（以申請單位為主） -->
             <div class="glass-card rounded-3xl p-6 space-y-5">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-emerald-200/70 pb-4">
                     <div>
                         <h3 class="text-lg font-extrabold text-emerald-950 flex items-center gap-2">
-                            <span>🎯</span> 各範疇及子計畫採購進度總覽
+                            <span>🏢</span> 各申請單位採購進度總覽
+                            <span class="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">以申請單位為主</span>
                         </h3>
-                        <p class="text-xs text-slate-500 mt-0.5">💡 點選上方分頁切換範疇，或點擊下方子計畫卡片可直接篩選明細表</p>
+                        <p class="text-xs text-slate-500 mt-0.5">💡 直接檢視各申請單位採購結案率與案件狀態，點擊任一申請單位卡片即可篩選下方採購明細表</p>
                     </div>
 
-                    <!-- 範疇切換按鈕群組 -->
+                    <!-- 範疇快速過濾分頁 -->
                     <div id="scopeProgressTabs" class="flex flex-wrap gap-1.5 bg-emerald-100/80 p-1.5 rounded-2xl">
                         <button type="button" onclick="selectDashboardScope('ALL')" data-scope="ALL"
                             class="scope-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer bg-emerald-600 text-white shadow-xs">
-                            🌐 全部範疇
+                            🌐 全部申請單位
                         </button>
                         <button type="button" onclick="selectDashboardScope('範疇一')" data-scope="範疇一"
                             class="scope-tab-btn px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer text-emerald-900 hover:bg-white/70">
@@ -318,14 +319,19 @@
                     </div>
                 </div>
 
-                <!-- 範疇彙總進度摘要條 -->
-                <div id="scopeSummaryContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <!-- 由 JS 動態渲染各範疇進度摘要 -->
+                <!-- 主要焦點：各申請單位進度明細卡片網格 -->
+                <div id="departmentProgressGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    <!-- 由 JS 動態渲染各申請單位進度卡片 -->
                 </div>
 
-                <!-- 子計畫進度明細卡片網格 -->
-                <div id="subProjectProgressGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    <!-- 由 JS 動態渲染各子計畫進度卡片 -->
+                <!-- 輔助參考：所屬範疇彙總摘要列 -->
+                <div class="pt-3 border-t border-emerald-100/80 space-y-2">
+                    <div class="text-[11px] font-extrabold text-emerald-800 flex items-center gap-1">
+                        <span>📊</span> 所屬範疇彙總參考（點擊可快速篩選該範疇申請單位）
+                    </div>
+                    <div id="scopeSummaryContainer" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <!-- 由 JS 動態渲染各範疇進度摘要 -->
+                    </div>
                 </div>
             </div>
         </section>
@@ -388,7 +394,7 @@
                             <th class="py-3.5 px-4 whitespace-nowrap">💰 採購金額</th>
                             <th class="py-3.5 px-4 whitespace-nowrap">🔢 財添單序號</th>
                             <th class="py-3.5 px-4 whitespace-nowrap">🚦 目前狀態</th>
-                            <th class="py-3.5 px-4 whitespace-nowrap">👤 申請人</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">🏢 申請單位 / 申請人</th>
                             <th class="py-3.5 px-4 min-w-[200px]">📝 調查記錄說明</th>
                             <th class="py-3.5 px-4 text-center whitespace-nowrap">⚙️ 操作</th>
                         </tr>
@@ -456,7 +462,7 @@
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white">
                         </div>
 
-                        <!-- 採購金額級距 -->
+                        <!-- 採購金額 -->
                         <div>
                             <label class="block text-xs font-extrabold text-emerald-900 mb-1">💰 採購金額 <span class="text-rose-500">*</span></label>
                             <select id="fieldBudget" required
@@ -467,12 +473,19 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <!-- 財添單序號 -->
                         <div>
                             <label class="block text-xs font-extrabold text-emerald-900 mb-1">🔢 財添單序號 <span class="text-rose-500">*</span></label>
                             <input type="text" id="fieldSerial" required placeholder="例如：115-EDU-0089"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white font-mono">
+                        </div>
+
+                        <!-- 申請單位 -->
+                        <div>
+                            <label class="block text-xs font-extrabold text-emerald-900 mb-1">🏢 申請單位 <span class="text-rose-500">*</span></label>
+                            <input type="text" id="fieldDepartment" required placeholder="例如：教學部 / 手術室"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white">
                         </div>
 
                         <!-- 申請人 -->
@@ -574,7 +587,7 @@
                             </button>
                         </div>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            第一列標題請包含：<span class="font-bold text-emerald-800">範疇、子計畫、採購項目、採購金額、財添單序號、目前狀態、狀態流程負責人、申請人、調查記錄說明</span>（相容系統匯出的試算表格式）。
+                            第一列標題請包含：<span class="font-bold text-emerald-800">範疇、子計畫、採購項目、採購金額、財添單序號、目前狀態、狀態流程負責人、申請單位、申請人、調查記錄說明</span>（相容系統匯出的試算表格式）。
                         </p>
                     </div>
 
@@ -842,6 +855,7 @@
                 serial: '115-P01-0012',
                 status: '議價中',
                 statusOwner: '採購組-李專員',
+                department: '手術室',
                 applicant: '陳建宏 教授',
                 notes: '已完成三家廠商規格審查與公開閱覽，預計本週五進行底價核定與議價程序。'
             },
@@ -854,6 +868,7 @@
                 serial: '115-P02-0045',
                 status: '已驗收',
                 statusOwner: '保管組-周小姐',
+                department: '永續發展中心',
                 applicant: '林雅婷 助理教授',
                 notes: '設備已送達創客基地並完成功能測試點交，財產標籤已黏貼完畢，準備送核銷。'
             },
@@ -866,6 +881,7 @@
                 serial: '115-P03-0008',
                 status: '產生訂單',
                 statusOwner: '採購組-張組長',
+                department: '智慧醫療創新中心',
                 applicant: '王志明 主任',
                 notes: '德國原廠進口設備，已開立信用狀並產生正式採購訂單，預計交期為60個工作天。'
             },
@@ -878,6 +894,7 @@
                 serial: '115-P04-0091',
                 status: '結案',
                 statusOwner: '',
+                department: '教學部',
                 applicant: '張美玲 專員',
                 notes: '已完成驗收、核銷撥款及財產登錄，全案順利結案！'
             },
@@ -890,6 +907,7 @@
                 serial: '115-P01-0103',
                 status: '詢價中',
                 statusOwner: '採購組-陳先生',
+                department: '藥學部',
                 applicant: '李俊傑 老師',
                 notes: '已請購送出，採購組正針對三家報價單進行規格與保固年限比價確認。'
             },
@@ -902,6 +920,7 @@
                 serial: '115-P05-0027',
                 status: '己核銷',
                 statusOwner: '財務室-劉專員',
+                department: '失智症中心',
                 applicant: '黃淑芬 研究員',
                 notes: '憑證已送會計室審核通過，等待出納組匯款給廠商即可正式結案。'
             },
@@ -914,6 +933,7 @@
                 serial: '115-P01-0118',
                 status: '已送單',
                 statusOwner: '總務處-吳小姐',
+                department: '健康資料中心',
                 applicant: '吳佩珊 講師',
                 notes: '財添單已由系辦核章送出至總務處採購組收件。'
             }
@@ -1344,6 +1364,7 @@
             if (oldItem.serial !== newItem.serial) changes.push(`序號：「${oldItem.serial || '無'}」→「${newItem.serial || '無'}」`);
             if (oldItem.status !== newItem.status) changes.push(`狀態：「${oldItem.status}」→「${newItem.status}」`);
             if ((oldItem.statusOwner || '') !== (newItem.statusOwner || '')) changes.push(`流程負責人：「${oldItem.statusOwner || '無'}」→「${newItem.statusOwner || '無'}」`);
+            if ((oldItem.department || '') !== (newItem.department || '')) changes.push(`申請單位：「${oldItem.department || '無'}」→「${newItem.department || '無'}」`);
             if (oldItem.applicant !== newItem.applicant) changes.push(`申請人：「${oldItem.applicant || '無'}」→「${newItem.applicant || '無'}」`);
             if ((oldItem.notes || '') !== (newItem.notes || '')) changes.push(`調查說明已更新`);
 
@@ -1451,6 +1472,7 @@
                         serial: item.serial || '',
                         status: STATUS_CONFIG[item.status] ? item.status : '未採購',
                         statusOwner: item.statusOwner || '',
+                        department: item.department || '',
                         applicant: item.applicant || '',
                         notes: item.notes || ''
                     }));
@@ -1603,28 +1625,28 @@
                 }
             });
 
-            renderScopeAndSubProjectProgress();
+            renderDepartmentProgress();
         }
 
         function selectDashboardScope(scope) {
             selectedDashboardScope = scope;
-            renderScopeAndSubProjectProgress();
+            renderDepartmentProgress();
         }
 
-        function quickFilterBySubProject(subProjectName) {
+        function quickFilterByDepartment(departmentName) {
             const searchInput = document.getElementById('searchInput');
-            searchInput.value = subProjectName;
+            searchInput.value = departmentName;
             filterData();
             searchInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            showToast(`已篩選顯示「${subProjectName}」的採購案件`, '🔍');
+            showToast(`已篩選顯示「${departmentName}」的採購案件`, '🔍');
         }
 
-        function renderScopeAndSubProjectProgress() {
+        function renderDepartmentProgress() {
             const visibleList = getAuthorizedProcurementList();
             const allowedScopes = getAuthorizedScopeList();
             const summaryContainer = document.getElementById('scopeSummaryContainer');
-            const subGrid = document.getElementById('subProjectProgressGrid');
-            if (!summaryContainer || !subGrid) return;
+            const deptGrid = document.getElementById('departmentProgressGrid');
+            if (!summaryContainer || !deptGrid) return;
 
             document.querySelectorAll('.scope-tab-btn').forEach(btn => {
                 const btnScope = btn.getAttribute('data-scope');
@@ -1641,6 +1663,111 @@
                 }
             });
 
+            const scopesToDisplay = selectedDashboardScope === 'ALL'
+                ? allowedScopes
+                : allowedScopes.filter(s => s === selectedDashboardScope);
+
+            const scopedItems = visibleList.filter(item => scopesToDisplay.includes(item.scope));
+
+            // 依「申請單位」彙整案件資料（同一申請單位可能跨範疇，若有篩選單一範疇則僅計該範疇）
+            const deptMap = new Map();
+            scopedItems.forEach(item => {
+                const deptName = (item.department || '').trim() || '未填寫申請單位';
+                if (!deptMap.has(deptName)) {
+                    deptMap.set(deptName, {
+                        department: deptName,
+                        scopes: new Set(),
+                        items: []
+                    });
+                }
+                const entry = deptMap.get(deptName);
+                if (item.scope) entry.scopes.add(item.scope);
+                entry.items.push(item);
+            });
+
+            const departmentEntries = Array.from(deptMap.values()).sort((a, b) => b.items.length - a.items.length);
+
+            deptGrid.innerHTML = '';
+
+            if (departmentEntries.length === 0) {
+                deptGrid.innerHTML = `
+                    <div class="col-span-full py-10 text-center text-slate-400 text-xs font-bold bg-white/60 rounded-2xl border border-dashed border-emerald-200">
+                        🏢 目前篩選範圍內尚無申請單位採購案件
+                    </div>
+                `;
+            } else {
+                departmentEntries.forEach(({ department, scopes, items }) => {
+                    const total = items.length;
+                    const closed = items.filter(i => i.status === '結案').length;
+                    const unstarted = items.filter(i => i.status === '未採購').length;
+                    const inProgress = total - closed - unstarted;
+                    const over150 = items.filter(i => i.budget === '150萬以上').length;
+                    const rate = total > 0 ? Math.round((closed / total) * 100) : 0;
+                    const scopeTagsText = Array.from(scopes).join('、') || '未分類範疇';
+
+                    let latestStatusBadge = '<span class="text-[11px] font-bold text-slate-400">尚無案件</span>';
+                    if (total > 0) {
+                        const activeItem = items.find(i => i.status !== '結案') || items[0];
+                        const cfg = STATUS_CONFIG[activeItem.status] || STATUS_CONFIG['未採購'];
+                        latestStatusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${cfg.bg} ${cfg.text} ${cfg.border}">${cfg.emoji} ${escapeHtml(activeItem.status)}</span>`;
+                    }
+
+                    const deptCard = document.createElement('div');
+                    deptCard.onclick = () => quickFilterByDepartment(department === '未填寫申請單位' ? '' : department);
+                    deptCard.title = `點擊檢視「${department}」的採購明細`;
+                    deptCard.className = 'rounded-2xl p-4 border transition-all cursor-pointer flex flex-col justify-between group bg-white border-emerald-300/90 hover:border-emerald-500 shadow-sm hover:shadow-md';
+
+                    deptCard.innerHTML = `
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h4 class="text-base font-black text-emerald-950 group-hover:text-emerald-700 flex items-center gap-1.5">
+                                        <span>🏢</span> ${escapeHtml(department)}
+                                    </h4>
+                                    <span class="inline-block mt-1 text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(scopeTagsText)}</span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-lg font-black ${rate === 100 ? 'text-emerald-600' : 'text-teal-700'}">
+                                        ${rate}%
+                                    </span>
+                                    <div class="text-[10px] font-bold text-slate-400">結案率</div>
+                                </div>
+                            </div>
+
+                            <div class="w-full bg-slate-100 rounded-full h-2.5 mt-3 overflow-hidden">
+                                <div class="bg-gradient-to-r from-emerald-400 to-teal-500 h-2.5 rounded-full transition-all duration-500" style="width: ${rate}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-2">
+                            <div class="grid grid-cols-3 gap-1 text-center text-[11px]">
+                                <div class="bg-slate-50 rounded-lg py-1">
+                                    <div class="text-slate-400 font-bold">總案件</div>
+                                    <div class="font-black text-slate-800">${total}</div>
+                                </div>
+                                <div class="bg-sky-50/70 rounded-lg py-1">
+                                    <div class="text-sky-600 font-bold">進行中</div>
+                                    <div class="font-black text-sky-700">${inProgress}</div>
+                                </div>
+                                <div class="bg-emerald-50/80 rounded-lg py-1">
+                                    <div class="text-emerald-600 font-bold">已結案</div>
+                                    <div class="font-black text-emerald-700">${closed}</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-[11px]">
+                                <span class="text-slate-500 font-bold">
+                                    ${over150 > 0 ? `💎 150萬以上: <b class="text-amber-600">${over150}</b>` : `⏳ 未採購: <b>${unstarted}</b>`}
+                                </span>
+                                ${latestStatusBadge}
+                            </div>
+                        </div>
+                    `;
+                    deptGrid.appendChild(deptCard);
+                });
+            }
+
+            // 輔助參考：所屬範疇彙總摘要列（置於申請單位卡片下方）
             summaryContainer.innerHTML = '';
             allowedScopes.forEach(scopeName => {
                 const scopeItems = visibleList.filter(i => i.scope === scopeName);
@@ -1652,124 +1779,29 @@
 
                 const card = document.createElement('div');
                 card.onclick = () => selectDashboardScope(isSelected && allowedScopes.length > 1 ? 'ALL' : scopeName);
-                card.className = `rounded-2xl p-3.5 border transition-all cursor-pointer ${
+                card.className = `rounded-xl px-3 py-2.5 border transition-all cursor-pointer ${
                     isSelected
-                        ? 'bg-emerald-600 text-white border-emerald-700 shadow-md scale-[1.01]'
-                        : 'bg-emerald-50/80 hover:bg-emerald-100/80 text-emerald-950 border-emerald-200/80'
+                        ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
+                        : 'bg-emerald-50/60 hover:bg-emerald-100/70 text-emerald-950 border-emerald-200/70'
                 }`;
 
                 card.innerHTML = `
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-black flex items-center gap-1">
+                        <span class="text-xs font-extrabold flex items-center gap-1">
                             <span>🎯</span> ${scopeName}
                         </span>
-                        <span class="text-xs font-black px-2 py-0.5 rounded-full ${
-                            isSelected ? 'bg-white/20 text-white' : 'bg-emerald-200/80 text-emerald-900'
+                        <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${
+                            isSelected ? 'bg-white/20 text-white' : 'bg-emerald-200/70 text-emerald-900'
                         }">
-                            結案率 ${rate}%
+                            ${rate}%
                         </span>
                     </div>
-                    <div class="flex items-baseline justify-between mt-2">
-                        <div class="text-lg font-black">
-                            ${total} <span class="text-xs font-bold opacity-80">件總案</span>
-                        </div>
-                        <div class="text-[11px] font-bold opacity-90">
-                            進行中 ${active} ・ 結案 ${closed}
-                        </div>
-                    </div>
-                    <div class="w-full ${isSelected ? 'bg-emerald-900/40' : 'bg-emerald-200/70'} rounded-full h-1.5 mt-2 overflow-hidden">
-                        <div class="${isSelected ? 'bg-amber-300' : 'bg-emerald-500'} h-1.5 rounded-full transition-all duration-500" style="width: ${rate}%"></div>
+                    <div class="flex items-center justify-between mt-1.5 text-[11px] font-bold opacity-90">
+                        <span>共 ${total} 件</span>
+                        <span>進行中 ${active} / 結案 ${closed}</span>
                     </div>
                 `;
                 summaryContainer.appendChild(card);
-            });
-
-            const scopesToDisplay = selectedDashboardScope === 'ALL'
-                ? allowedScopes
-                : allowedScopes.filter(s => s === selectedDashboardScope);
-
-            const subProjectEntries = [];
-            scopesToDisplay.forEach(sc => {
-                (SCOPE_SUBPROJECTS[sc] || []).forEach(sub => {
-                    subProjectEntries.push({ scope: sc, subProject: sub });
-                });
-            });
-
-            visibleList.forEach(item => {
-                if (scopesToDisplay.includes(item.scope) && item.subProject) {
-                    const exists = subProjectEntries.some(e => e.scope === item.scope && e.subProject === item.subProject);
-                    if (!exists) {
-                        subProjectEntries.push({ scope: item.scope, subProject: item.subProject });
-                    }
-                }
-            });
-
-            subGrid.innerHTML = '';
-            subProjectEntries.forEach(({ scope, subProject }) => {
-                const items = visibleList.filter(i => i.scope === scope && i.subProject === subProject);
-                const total = items.length;
-                const closed = items.filter(i => i.status === '結案').length;
-                const unstarted = items.filter(i => i.status === '未採購').length;
-                const inProgress = total - closed - unstarted;
-                const over150 = items.filter(i => i.budget === '150萬以上').length;
-                const rate = total > 0 ? Math.round((closed / total) * 100) : 0;
-
-                let latestStatusBadge = '<span class="text-[11px] font-bold text-slate-400">尚無案件</span>';
-                if (total > 0) {
-                    const activeItem = items.find(i => i.status !== '結案') || items[0];
-                    const cfg = STATUS_CONFIG[activeItem.status] || STATUS_CONFIG['未採購'];
-                    latestStatusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${cfg.bg} ${cfg.text} ${cfg.border}">${cfg.emoji} ${escapeHtml(activeItem.status)}</span>`;
-                }
-
-                const subCard = document.createElement('div');
-                subCard.onclick = () => quickFilterBySubProject(subProject);
-                subCard.title = `點擊檢視「${subProject}」的採購明細`;
-                subCard.className = 'bg-white/90 hover:bg-emerald-50/80 border border-emerald-200/80 hover:border-emerald-400 rounded-2xl p-4 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group';
-
-                subCard.innerHTML = `
-                    <div>
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md">${escapeHtml(scope)}</span>
-                                <h4 class="text-sm font-black text-slate-800 group-hover:text-emerald-900 mt-1 flex items-center gap-1">
-                                    <span>🌿</span> ${escapeHtml(subProject)}
-                                </h4>
-                            </div>
-                            <span class="text-base font-black ${total === 0 ? 'text-slate-300' : rate === 100 ? 'text-emerald-600' : 'text-teal-700'}">
-                                ${rate}%
-                            </span>
-                        </div>
-
-                        <div class="w-full bg-slate-100 rounded-full h-2 mt-3 overflow-hidden">
-                            <div class="bg-gradient-to-r from-emerald-400 to-teal-500 h-2 rounded-full transition-all duration-500" style="width: ${rate}%"></div>
-                        </div>
-                    </div>
-
-                    <div class="mt-3 pt-2.5 border-t border-slate-100 space-y-2">
-                        <div class="grid grid-cols-3 gap-1 text-center text-[11px]">
-                            <div class="bg-slate-50 rounded-lg py-1">
-                                <div class="text-slate-400 font-bold">總案件</div>
-                                <div class="font-black text-slate-800">${total}</div>
-                            </div>
-                            <div class="bg-sky-50/70 rounded-lg py-1">
-                                <div class="text-sky-600 font-bold">進行中</div>
-                                <div class="font-black text-sky-700">${inProgress}</div>
-                            </div>
-                            <div class="bg-emerald-50/80 rounded-lg py-1">
-                                <div class="text-emerald-600 font-bold">已結案</div>
-                                <div class="font-black text-emerald-700">${closed}</div>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center justify-between text-[11px]">
-                            <span class="text-slate-500 font-bold">
-                                ${over150 > 0 ? `💎 150萬以上: <b class="text-amber-600">${over150}</b>` : `⏳ 未採購: <b>${unstarted}</b>`}
-                            </span>
-                            ${latestStatusBadge}
-                        </div>
-                    </div>
-                `;
-                subGrid.appendChild(subCard);
             });
         }
 
@@ -1787,6 +1819,7 @@
                     item.item.toLowerCase().includes(keyword) ||
                     item.serial.toLowerCase().includes(keyword) ||
                     (item.statusOwner || '').toLowerCase().includes(keyword) ||
+                    (item.department || '').toLowerCase().includes(keyword) ||
                     item.applicant.toLowerCase().includes(keyword) ||
                     item.notes.toLowerCase().includes(keyword);
 
@@ -1875,6 +1908,12 @@
                     </td>
 
                     <td class="py-4 px-4 align-top whitespace-nowrap">
+                        ${item.department ? `
+                        <div class="text-xs font-extrabold text-emerald-900 mb-1 flex items-center gap-1">
+                            <span>🏢</span>
+                            <span>${escapeHtml(item.department)}</span>
+                        </div>
+                        ` : ''}
                         <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
                             <span class="bg-emerald-100 text-emerald-700 w-6 h-6 rounded-full inline-flex items-center justify-center text-xs">👤</span>
                             ${escapeHtml(item.applicant)}
@@ -2012,6 +2051,7 @@
                 document.getElementById('fieldSerial').value = target.serial;
                 document.getElementById('fieldStatus').value = target.status;
                 document.getElementById('fieldStatusOwner').value = target.statusOwner || '';
+                document.getElementById('fieldDepartment').value = target.department || '';
                 document.getElementById('fieldApplicant').value = target.applicant;
                 document.getElementById('fieldNotes').value = target.notes;
             } else {
@@ -2021,6 +2061,7 @@
                 document.getElementById('fieldBudget').value = '150萬以下';
                 document.getElementById('fieldStatus').value = '未採購';
                 document.getElementById('fieldStatusOwner').value = '';
+                document.getElementById('fieldDepartment').value = '';
                 if (allowedScopes.length === 1) {
                     document.getElementById('fieldScope').value = allowedScopes[0];
                     updateSubProjectOptions('');
@@ -2059,6 +2100,7 @@
                 serial: document.getElementById('fieldSerial').value.trim(),
                 status: statusVal,
                 statusOwner: statusOwnerVal,
+                department: document.getElementById('fieldDepartment').value.trim(),
                 applicant: document.getElementById('fieldApplicant').value.trim(),
                 notes: document.getElementById('fieldNotes').value.trim()
             };
@@ -2150,6 +2192,7 @@
                 '財添單序號': item.serial || '',
                 '目前狀態': item.status || '未採購',
                 '狀態流程負責人': item.statusOwner || '',
+                '申請單位': item.department || '',
                 '申請人': item.applicant || '',
                 '調查記錄說明': item.notes || ''
             }));
@@ -2162,6 +2205,7 @@
                 { wch: 14 },
                 { wch: 18 },
                 { wch: 12 },
+                { wch: 16 },
                 { wch: 16 },
                 { wch: 14 },
                 { wch: 42 }
@@ -2206,6 +2250,7 @@
                     '財添單序號': '115-P01-0999',
                     '目前狀態': '已送單',
                     '狀態流程負責人': '採購組-王專員',
+                    '申請單位': '手術室',
                     '申請人': '王大明 教授',
                     '調查記錄說明': '已完成規格審查，送交採購組辦理公開招標。'
                 },
@@ -2217,12 +2262,13 @@
                     '財添單序號': '115-P02-0888',
                     '目前狀態': '詢價中',
                     '狀態流程負責人': '總務處-林小姐',
+                    '申請單位': '教學部',
                     '申請人': '陳小華 老師',
                     '調查記錄說明': '已取得兩家廠商報價單，等待第三家報價。'
                 }
             ];
             const ws = XLSX.utils.json_to_sheet(templateData);
-            ws['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 32 }, { wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 14 }, { wch: 36 }];
+            ws['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 32 }, { wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 36 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, '採購明細');
             XLSX.writeFile(wb, '深耕計畫採購案匯入範本.xlsx');
@@ -2262,6 +2308,7 @@
                                 serial: String(row['財添單序號'] || '').trim(),
                                 status: validStatus,
                                 statusOwner: String(row['狀態流程負責人'] || row['流程負責人'] || '').trim(),
+                                department: String(row['申請單位'] || '').trim(),
                                 applicant: String(row['申請人'] || '').trim(),
                                 notes: String(row['調查記錄說明'] || row['備註'] || '').trim()
                             };
