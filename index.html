@@ -479,8 +479,11 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <!-- 財添單序號 -->
                         <div>
-                            <label class="block text-xs font-extrabold text-emerald-900 mb-1">🔢 財添單序號 <span class="text-rose-500">*</span></label>
-                            <input type="text" id="fieldSerial" required placeholder="例如：115-EDU-0089"
+                            <label class="block text-xs font-extrabold text-emerald-900 mb-1">
+                                🔢 財添單序號 <span id="serialRequiredMark" class="text-rose-500">*</span>
+                                <span id="serialHint" class="text-[11px] font-normal text-slate-400 ml-1">(必填)</span>
+                            </label>
+                            <input type="text" id="fieldSerial" placeholder="例如：115-EDU-0089"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white font-mono">
                         </div>
 
@@ -2143,6 +2146,22 @@
                 requiredMark.classList.remove('hidden');
                 hint.textContent = '(必填)';
             }
+
+            // 財添單序號：僅「未採購」時可為空白（選填），其餘狀態皆必填
+            const serialInput = document.getElementById('fieldSerial');
+            const serialRequiredMark = document.getElementById('serialRequiredMark');
+            const serialHint = document.getElementById('serialHint');
+            if (serialInput && serialRequiredMark && serialHint) {
+                if (status === '未採購') {
+                    serialInput.removeAttribute('required');
+                    serialRequiredMark.classList.add('hidden');
+                    serialHint.textContent = '(未採購可留白)';
+                } else {
+                    serialInput.setAttribute('required', 'required');
+                    serialRequiredMark.classList.remove('hidden');
+                    serialHint.textContent = '(必填)';
+                }
+            }
         }
 
         function openModal(id = null) {
@@ -2194,10 +2213,41 @@
             document.getElementById('caseModal').classList.add('hidden');
         }
 
+        // 產生「年月日 + 兩位數流水號」的案件 ID（例如：2026122101）
+        function generateCaseId(existingIdsSet = null) {
+            const now = new Date();
+            const datePrefix = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+            let maxSeq = 0;
+
+            const idsToCheck = existingIdsSet
+                ? Array.from(existingIdsSet)
+                : procurementList.map(item => String(item.id || ''));
+
+            idsToCheck.forEach(rawId => {
+                if (rawId.startsWith(datePrefix) && rawId.length > datePrefix.length) {
+                    const seqPart = rawId.slice(datePrefix.length);
+                    if (/^\d+$/.test(seqPart)) {
+                        const seqNum = parseInt(seqPart, 10);
+                        if (seqNum > maxSeq) maxSeq = seqNum;
+                    }
+                }
+            });
+
+            const nextSeq = String(maxSeq + 1).padStart(2, '0');
+            return `${datePrefix}${nextSeq}`;
+        }
+
         function saveCase(event) {
             event.preventDefault();
 
             const statusVal = document.getElementById('fieldStatus').value;
+            const serialVal = document.getElementById('fieldSerial').value.trim();
+            if (statusVal !== '未採購' && !serialVal) {
+                showToast(`狀態為「${statusVal}」時，請填寫財添單序號！`, '⚠️');
+                document.getElementById('fieldSerial').focus();
+                return;
+            }
+
             const statusOwnerVal = document.getElementById('fieldStatusOwner').value.trim();
             if (statusVal !== '未採購' && statusVal !== '結案' && !statusOwnerVal) {
                 showToast(`狀態為「${statusVal}」時，請填寫狀態流程負責人！`, '⚠️');
@@ -2207,12 +2257,12 @@
 
             const id = document.getElementById('caseId').value;
             const caseData = {
-                id: id ? id : Date.now().toString(),
+                id: id ? id : generateCaseId(),
                 scope: document.getElementById('fieldScope').value.trim(),
                 subProject: document.getElementById('fieldSubProject').value.trim(),
                 item: document.getElementById('fieldItem').value.trim(),
                 budget: document.getElementById('fieldBudget').value,
-                serial: document.getElementById('fieldSerial').value.trim(),
+                serial: serialVal,
                 status: statusVal,
                 statusOwner: statusOwnerVal,
                 department: document.getElementById('fieldDepartment').value.trim(),
@@ -2405,17 +2455,22 @@
                     const worksheet = workbook.Sheets[firstSheetName];
                     const rawRows = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
 
+                    const usedIds = new Set(procurementList.map(item => String(item.id || '')));
+
                     pendingExcelRows = rawRows
                         .filter(row => (row['採購項目'] || row['範疇'] || row['財添單序號']))
-                        .map((row, idx) => {
+                        .map(row => {
                             const rawBudget = String(row['採購金額'] || '').trim();
                             const budget = rawBudget.includes('以上') ? '150萬以上' : '150萬以下';
 
                             const rawStatus = String(row['目前狀態'] || row['狀態'] || '未採購').trim();
                             const validStatus = STATUS_CONFIG[rawStatus] ? rawStatus : '未採購';
 
+                            const newCaseId = generateCaseId(usedIds);
+                            usedIds.add(newCaseId);
+
                             return {
-                                id: String(Date.now() + idx),
+                                id: newCaseId,
                                 scope: String(row['範疇'] || '').trim(),
                                 subProject: String(row['子計畫'] || '').trim(),
                                 item: String(row['採購項目'] || '').trim(),
