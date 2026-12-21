@@ -91,7 +91,7 @@
             <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 sm:p-8 space-y-5">
                 <div>
                     <label class="block text-xs font-extrabold text-emerald-950 mb-1.5">👤 登入帳號</label>
-                    <input type="text" id="loginUsername" required autocomplete="username" oninput="checkPasswordMatch()" placeholder="請輸入帳號 (admin 或 使用者1~3)"
+                    <input type="text" id="loginUsername" required autocomplete="username" oninput="checkPasswordMatch()" placeholder="請輸入帳號 (admin 或 使用者帳號)"
                         class="w-full px-4 py-3 rounded-2xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-emerald-50/40 font-bold text-slate-800">
                 </div>
 
@@ -668,7 +668,7 @@
                 <!-- 標題列 -->
                 <div class="bg-gradient-to-r from-amber-500 to-orange-500 px-6 py-4 text-slate-950 flex justify-between items-center">
                     <h3 class="text-lg font-black flex items-center gap-2">
-                        <span>👥</span> 使用者帳號管理 (管理者專屬)
+                        <span>👥</span> 使用者帳號管理 (雲端同步)
                     </h3>
                     <button onclick="closeUserManageModal()" class="text-slate-900/80 hover:text-slate-900 bg-white/30 hover:bg-white/50 rounded-xl p-1.5 cursor-pointer font-bold">✖️</button>
                 </div>
@@ -677,7 +677,7 @@
                     <!-- 新增使用者表單 -->
                     <form id="addUserForm" onsubmit="addNewUser(event)" class="bg-white border border-amber-200 rounded-2xl p-4 shadow-xs space-y-3">
                         <h4 class="text-xs font-black text-amber-900 flex items-center gap-1.5">
-                            <span>➕</span> 新增或更新一般使用者帳號（權限：新增、修改授權範疇內的採購案件）
+                            <span>➕</span> 新增或更新一般使用者帳號（儲存後會同步至 Google Sheets，所有電腦皆可登入）
                         </h4>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
@@ -726,7 +726,7 @@
                         </div>
                         <div class="flex justify-end pt-1">
                             <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 font-black text-xs shadow cursor-pointer flex items-center gap-1">
-                                <span>✨</span> 儲存使用者設定
+                                <span>✨</span> 儲存並同步至雲端
                             </button>
                         </div>
                     </form>
@@ -734,8 +734,8 @@
                     <!-- 現有帳號列表 -->
                     <div class="space-y-2">
                         <div class="flex items-center justify-between">
-                            <h4 class="text-xs font-black text-emerald-950">📋 目前系統帳號清單（點擊範疇標籤可直接調整權限）</h4>
-                            <span id="userTotalCount" class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">共 4 組帳號</span>
+                            <h4 class="text-xs font-black text-emerald-950">📋 目前系統帳號清單</h4>
+                            <span id="userTotalCount" class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">共 5 組帳號</span>
                         </div>
                         <div class="border border-emerald-200 rounded-2xl overflow-hidden bg-white">
                             <div class="max-h-64 overflow-y-auto">
@@ -1028,11 +1028,11 @@
 
         // 預設帳號設定與動態帳號庫
         const DEFAULT_ACCOUNTS = {
-            'admin':   { password: '888', role: 'admin', label: '管理者 (admin)', scopes: ['ALL'] },
-            'A1-1': { password: '1234', role: 'investigator', label: '江偲萍', scopes: ['範疇一'] },
-            'A1-2': { password: '1234', role: 'investigator', label: '曾幼玲', scopes: ['範疇二'] },
-            'A1-3': { password: '1234', role: 'investigator', label: '林如胤', scopes: ['範疇三'] },
-            'A1-4': { password: '1234', role: 'investigator', label: '王映繻', scopes: ['範疇四'] }
+            'admin': { password: '888', role: 'admin', label: '管理者 (admin)', scopes: ['ALL'] },
+            'test2': { password: 'password', role: 'investigator', label: '林如胤', scopes: ['範疇一'] },
+            'test1': { password: 'password', role: 'investigator', label: '賴愉婷', scopes: ['範疇二'] },
+            'test3': { password: 'password', role: 'investigator', label: '張立功', scopes: ['範疇三'] },
+            'test4': { password: 'password', role: 'investigator', label: '林曉玲', scopes: ['範疇四'] }
         };
 
         let userAccounts = {};
@@ -1042,6 +1042,7 @@
         let currentUserScopes = ['ALL'];
         let pendingExcelRows = [];
         let auditLogs = [];
+
         function loadUserAccounts() {
             const saved = localStorage.getItem('deepCultivationUsers_v2');
             if (saved) {
@@ -1060,12 +1061,34 @@
                 }
             } else {
                 userAccounts = JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS));
-                saveUserAccounts();
+                saveUserAccounts(false);
             }
         }
 
-        function saveUserAccounts() {
+        function saveUserAccounts(syncCloud = true) {
             localStorage.setItem('deepCultivationUsers_v2', JSON.stringify(userAccounts));
+            if (syncCloud) {
+                sendToGoogleSheet({ action: 'syncUsers', users: userAccounts });
+            }
+        }
+
+        // 開啟網頁時（登入前）預先從雲端讀取最新帳號清單，確保跨電腦同步
+        async function fetchUsersFromCloud() {
+            if (!gasWebAppUrl) return;
+            try {
+                const response = await fetch(gasWebAppUrl, { method: 'GET' });
+                const result = await response.json();
+                if (result.status === 'success' && result.users && Object.keys(result.users).length > 0) {
+                    userAccounts = result.users;
+                    if (!userAccounts['admin']) {
+                        userAccounts['admin'] = { ...DEFAULT_ACCOUNTS['admin'] };
+                    }
+                    localStorage.setItem('deepCultivationUsers_v2', JSON.stringify(userAccounts));
+                    checkPasswordMatch();
+                }
+            } catch (err) {
+                console.warn('預先載入雲端帳號失敗，改用本機快取帳號:', err);
+            }
         }
 
         function isAllScopesAllowed(scopes = currentUserScopes) {
@@ -1161,7 +1184,7 @@
         }
 
         function applyAuthRole(username) {
-            const account = userAccounts[username] || DEFAULT_ACCOUNTS['使用者1'];
+            const account = userAccounts[username] || DEFAULT_ACCOUNTS['admin'];
             currentUserRole = account.role;
             currentAccountName = username;
             currentAccountLabel = account.label || username;
@@ -1319,18 +1342,18 @@
                 scopes: existingRole === 'admin' ? ['ALL'] : finalScopes
             };
 
-            saveUserAccounts();
+            saveUserAccounts(true);
             renderUserListTable();
             document.getElementById('addUserForm').reset();
-            showToast(isUpdate ? `已更新帳號「${acc}」的密碼與範疇權限！` : `已新增使用者「${acc}」！`, '✅');
+            showToast(isUpdate ? `已更新並同步帳號「${acc}」至雲端！` : `已新增並同步使用者「${acc}」至雲端！`, '✅');
         }
 
         function deleteUserAccount(acc) {
             if (currentUserRole !== 'admin' || acc === 'admin') return;
             delete userAccounts[acc];
-            saveUserAccounts();
+            saveUserAccounts(true);
             renderUserListTable();
-            showToast(`已移除使用者帳號「${acc}」`, '🗑️');
+            showToast(`已移除使用者帳號「${acc}」並同步至雲端`, '🗑️');
         }
 
         function openChangePasswordModal() {
@@ -1384,16 +1407,17 @@
             }
 
             account.password = newPwd;
-            saveUserAccounts();
+            saveUserAccounts(true);
             if (document.getElementById('userManageModal') && !document.getElementById('userManageModal').classList.contains('hidden')) {
                 renderUserListTable();
             }
             closeChangePasswordModal();
-            showToast('密碼已成功更新！下次登入請使用新密碼。', '🔑');
+            showToast('密碼已成功更新並同步至雲端！下次登入請使用新密碼。', '🔑');
         }
 
         document.addEventListener('DOMContentLoaded', () => {
             loadUserAccounts();
+            fetchUsersFromCloud();
             const savedAccount = sessionStorage.getItem('deepCultivationAuthAccount');
             if (savedAccount && userAccounts[savedAccount]) {
                 applyAuthRole(savedAccount);
@@ -1618,6 +1642,16 @@
                         auditLogs = result.auditLogs.slice(0, 300);
                         localStorage.setItem('deepCultivationAuditLogs_v1', JSON.stringify(auditLogs));
                     }
+                    if (result.users && Object.keys(result.users).length > 0) {
+                        userAccounts = result.users;
+                        if (!userAccounts['admin']) {
+                            userAccounts['admin'] = { ...DEFAULT_ACCOUNTS['admin'] };
+                        }
+                        localStorage.setItem('deepCultivationUsers_v2', JSON.stringify(userAccounts));
+                        if (currentAccountName && userAccounts[currentAccountName]) {
+                            applyAuthRole(currentAccountName);
+                        }
+                    }
                     saveToStorage(true);
                     updateDashboard();
                     filterData();
@@ -1807,7 +1841,7 @@
 
             const scopedItems = visibleList.filter(item => scopesToDisplay.includes(item.scope));
 
-            // 依「申請單位」彙整案件資料（同一申請單位可能跨範疇，若有篩選單一範疇則僅計該範疇）
+            // 依「申請單位」彙整案件資料
             const deptMap = new Map();
             scopedItems.forEach(item => {
                 const deptName = (item.department || '').trim() || '未填寫申請單位';
@@ -1905,7 +1939,6 @@
                 });
             }
 
-            // 輔助參考：所屬範疇彙總摘要列（置於申請單位卡片下方）
             summaryContainer.innerHTML = '';
             allowedScopes.forEach(scopeName => {
                 const scopeItems = visibleList.filter(i => i.scope === scopeName);
@@ -2514,6 +2547,8 @@
             ];
             const ws = XLSX.utils.json_to_sheet(templateData);
             ws['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 32 }, { wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 20 }, { wch: 36 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '採購明細範本');
             XLSX.writeFile(wb, '深耕計畫採購案匯入範本.xlsx');
             showToast('已下載標準 Excel 範本檔案！', '⬇️');
         }
