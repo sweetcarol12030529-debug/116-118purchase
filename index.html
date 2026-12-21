@@ -449,16 +449,16 @@
                         <!-- 範疇 -->
                         <div>
                             <label class="block text-xs font-extrabold text-emerald-900 mb-1">🎯 範疇 <span class="text-rose-500">*</span></label>
-                            <select id="fieldScope" required onchange="updateSubProjectOptions()"
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white font-medium">
+                            <select id="fieldScope" required onchange="updateSubProjectOptions()" class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white font-medium">
+                                <option value="" disabled selected>請選擇範疇</option>
                             </select>
                         </div>
 
                         <!-- 子計畫 -->
                         <div>
                             <label class="block text-xs font-extrabold text-emerald-900 mb-1">🌿 子計畫 <span class="text-rose-500">*</span></label>
-                            <select id="fieldSubProject" required
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white font-medium">
+                            <select id="fieldSubProject" required class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white font-medium">
+                                <option value="" disabled selected>請先選擇範疇</option>
                             </select>
                         </div>
                     </div>
@@ -467,22 +467,21 @@
                         <!-- 採購項目 -->
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-extrabold text-emerald-900 mb-1">🛒 採購項目 <span class="text-rose-500">*</span></label>
-                            <input type="text" id="fieldItem" required placeholder="例如：高解析度教學顯微鏡組"
+                            <input type="text" id="fieldItem" required placeholder="請輸入採購設備或項目名稱"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white">
                         </div>
 
-                        <!-- 採購金額 -->
+                        <!-- 採購金額級距 -->
                         <div>
                             <label class="block text-xs font-extrabold text-emerald-900 mb-1">💰 採購金額 <span class="text-rose-500">*</span></label>
-                            <select id="fieldBudget" required
-                                class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white font-medium">
+                            <select id="fieldBudget" required class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white font-medium">
                                 <option value="150萬以下">💵 150萬以下</option>
                                 <option value="150萬以上">💎 150萬以上</option>
                             </select>
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <!-- 財添單序號 -->
                         <div>
                             <label class="block text-xs font-extrabold text-emerald-900 mb-1">
@@ -507,6 +506,16 @@
                                 <span id="applicantHint" class="text-[11px] font-normal text-slate-400 ml-1">(必填)</span>
                             </label>
                             <input type="text" id="fieldApplicant" placeholder="例如：林小明 老師"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white">
+                        </div>
+
+                        <!-- 申請人聯絡方式（未採購時可留白） -->
+                        <div>
+                            <label class="block text-xs font-extrabold text-emerald-900 mb-1">
+                                📞 申請人聯絡方式 <span id="applicantContactRequiredMark" class="text-rose-500">*</span>
+                                <span id="applicantContactHint" class="text-[11px] font-normal text-slate-400 ml-1">(必填)</span>
+                            </label>
+                            <input type="text" id="fieldApplicantContact" placeholder="例如：分機 1234 / 簡碼 5678"
                                 class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:ring-2 focus:ring-emerald-400 focus:outline-none text-sm bg-white">
                         </div>
                     </div>
@@ -602,7 +611,7 @@
                             </button>
                         </div>
                         <p class="text-xs text-slate-600 leading-relaxed">
-                            第一列標題請包含：<span class="font-bold text-emerald-800">範疇、子計畫、採購項目、採購金額、財添單序號、目前狀態、狀態流程負責人、申請單位、申請人、調查記錄說明</span>（相容系統匯出的試算表格式）。
+                            第一列標題請包含：<span class="font-bold text-emerald-800">範疇、子計畫、採購項目、採購金額、財添單序號、目前狀態、狀態流程負責人、申請單位、申請人、申請人聯絡方式、調查記錄說明</span>（相容系統匯出的試算表格式）。
                         </p>
                     </div>
 
@@ -1493,6 +1502,7 @@
             if ((oldItem.statusOwner || '') !== (newItem.statusOwner || '')) changes.push(`流程負責人：「${oldItem.statusOwner || '無'}」→「${newItem.statusOwner || '無'}」`);
             if ((oldItem.department || '') !== (newItem.department || '')) changes.push(`申請單位：「${oldItem.department || '無'}」→「${newItem.department || '無'}」`);
             if (oldItem.applicant !== newItem.applicant) changes.push(`申請人：「${oldItem.applicant || '無'}」→「${newItem.applicant || '無'}」`);
+            if ((oldItem.applicantContact || '') !== (newItem.applicantContact || '')) changes.push(`聯絡方式：「${oldItem.applicantContact || '無'}」→「${newItem.applicantContact || '無'}」`);
             if ((oldItem.notes || '') !== (newItem.notes || '')) changes.push(`調查說明已更新`);
 
             if (changes.length === 0) {
@@ -1601,6 +1611,7 @@
                         statusOwner: item.statusOwner || '',
                         department: item.department || '',
                         applicant: item.applicant || '',
+                        applicantContact: item.applicantContact || '',
                         notes: item.notes || ''
                     }));
                     if (Array.isArray(result.auditLogs)) {
@@ -1948,6 +1959,7 @@
                     (item.statusOwner || '').toLowerCase().includes(keyword) ||
                     (item.department || '').toLowerCase().includes(keyword) ||
                     item.applicant.toLowerCase().includes(keyword) ||
+                    (item.applicantContact || '').toLowerCase().includes(keyword) ||
                     item.notes.toLowerCase().includes(keyword);
 
                 const matchBudget = budgetFilter === 'ALL' || item.budget === budgetFilter;
@@ -2045,6 +2057,12 @@
                             <span class="bg-emerald-100 text-emerald-700 w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px]">👤</span>
                             <span>${escapeHtml(item.applicant)}</span>
                         </div>
+                        ${item.applicantContact ? `
+                        <div class="text-xs font-medium text-slate-500 mt-1 flex items-center gap-1 break-words">
+                            <span>📞</span>
+                            <span>${escapeHtml(item.applicantContact)}</span>
+                        </div>
+                        ` : ''}
                     </td>
 
                     <td class="py-3.5 px-3 align-top min-w-[220px]">
@@ -2187,6 +2205,22 @@
                     applicantHint.textContent = '(必填)';
                 }
             }
+
+            // 申請人聯絡方式：僅「未採購」時可為空白（選填），其餘狀態皆必填
+            const contactInput = document.getElementById('fieldApplicantContact');
+            const contactRequiredMark = document.getElementById('applicantContactRequiredMark');
+            const contactHint = document.getElementById('applicantContactHint');
+            if (contactInput && contactRequiredMark && contactHint) {
+                if (status === '未採購') {
+                    contactInput.removeAttribute('required');
+                    contactRequiredMark.classList.add('hidden');
+                    contactHint.textContent = '(未採購可留白)';
+                } else {
+                    contactInput.setAttribute('required', 'required');
+                    contactRequiredMark.classList.remove('hidden');
+                    contactHint.textContent = '(必填)';
+                }
+            }
         }
 
         function openModal(id = null) {
@@ -2212,6 +2246,7 @@
                 document.getElementById('fieldStatusOwner').value = target.statusOwner || '';
                 document.getElementById('fieldDepartment').value = target.department || '';
                 document.getElementById('fieldApplicant').value = target.applicant;
+                document.getElementById('fieldApplicantContact').value = target.applicantContact || '';
                 document.getElementById('fieldNotes').value = target.notes;
             } else {
                 populateAuthorizedScopeSelect();
@@ -2221,6 +2256,7 @@
                 document.getElementById('fieldStatus').value = '未採購';
                 document.getElementById('fieldStatusOwner').value = '';
                 document.getElementById('fieldDepartment').value = '';
+                document.getElementById('fieldApplicantContact').value = '';
                 if (allowedScopes.length === 1) {
                     document.getElementById('fieldScope').value = allowedScopes[0];
                     updateSubProjectOptions('');
@@ -2280,6 +2316,13 @@
                 return;
             }
 
+            const applicantContactVal = document.getElementById('fieldApplicantContact').value.trim();
+            if (statusVal !== '未採購' && !applicantContactVal) {
+                showToast(`狀態為「${statusVal}」時，請填寫申請人聯絡方式！`, '⚠️');
+                document.getElementById('fieldApplicantContact').focus();
+                return;
+            }
+
             const statusOwnerVal = document.getElementById('fieldStatusOwner').value.trim();
             if (statusVal !== '未採購' && statusVal !== '結案' && !statusOwnerVal) {
                 showToast(`狀態為「${statusVal}」時，請填寫狀態流程負責人！`, '⚠️');
@@ -2299,6 +2342,7 @@
                 statusOwner: statusOwnerVal,
                 department: document.getElementById('fieldDepartment').value.trim(),
                 applicant: applicantVal,
+                applicantContact: applicantContactVal,
                 notes: document.getElementById('fieldNotes').value.trim()
             };
 
@@ -2391,6 +2435,7 @@
                 '狀態流程負責人': item.statusOwner || '',
                 '申請單位': item.department || '',
                 '申請人': item.applicant || '',
+                '申請人聯絡方式': item.applicantContact || '',
                 '調查記錄說明': item.notes || ''
             }));
 
@@ -2405,6 +2450,7 @@
                 { wch: 16 },
                 { wch: 16 },
                 { wch: 14 },
+                { wch: 20 },
                 { wch: 42 }
             ];
 
@@ -2449,6 +2495,7 @@
                     '狀態流程負責人': '採購組-王專員',
                     '申請單位': '手術室',
                     '申請人': '王大明 教授',
+                    '申請人聯絡方式': '分機 1234',
                     '調查記錄說明': '已完成規格審查，送交採購組辦理公開招標。'
                 },
                 {
@@ -2461,13 +2508,12 @@
                     '狀態流程負責人': '總務處-林小姐',
                     '申請單位': '教學部',
                     '申請人': '陳小華 老師',
+                    '申請人聯絡方式': '簡碼 5678',
                     '調查記錄說明': '已取得兩家廠商報價單，等待第三家報價。'
                 }
             ];
             const ws = XLSX.utils.json_to_sheet(templateData);
-            ws['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 32 }, { wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 36 }];
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, '採購明細');
+            ws['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 32 }, { wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 16 }, { wch: 16 }, { wch: 14 }, { wch: 20 }, { wch: 36 }];
             XLSX.writeFile(wb, '深耕計畫採購案匯入範本.xlsx');
             showToast('已下載標準 Excel 範本檔案！', '⬇️');
         }
@@ -2512,6 +2558,7 @@
                                 statusOwner: String(row['狀態流程負責人'] || row['流程負責人'] || '').trim(),
                                 department: String(row['申請單位'] || '').trim(),
                                 applicant: String(row['申請人'] || '').trim(),
+                                applicantContact: String(row['申請人聯絡方式'] || row['聯絡方式'] || row['分機'] || '').trim(),
                                 notes: String(row['調查記錄說明'] || row['備註'] || '').trim()
                             };
                         });
