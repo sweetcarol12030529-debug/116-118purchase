@@ -932,7 +932,7 @@
             '範疇一': ['手術室', '藥學部', '健康資料中心', '臨床心理中心', '解剖病理科','腸胃內科'],
             '範疇二': ['教學部'],
             '範疇三': ['智慧醫療創新中心'],
-            '範疇四': ['中醫部', '失智症中心', '永續發展中心', '轉銜照護中心', '精實醫療中心', '品管中心', '總計畫執行中心', '財務室']
+            '範疇四': ['中醫部', '失智症中心', '永續發展中心', '轉銜照護中心', '精實醫療中心', '品管中心', '總計畫執行中心', '總務室']
         };
 
         // 預設模擬資料 (讓畫面一打開就充滿活力與真實感)
@@ -1110,23 +1110,55 @@
         }
 
         function isAllScopesAllowed(scopes = currentUserScopes) {
-            return Array.isArray(scopes) && scopes.includes('ALL');
+            if (!scopes) return true;
+            const list = Array.isArray(scopes) ? scopes : String(scopes).split(',');
+            return list.map(s => String(s).trim().toUpperCase()).includes('ALL');
         }
 
         function isAllSubProjectsAllowed(subProjects = currentUserSubProjects) {
-            return Array.isArray(subProjects) && subProjects.includes('ALL');
+            if (!subProjects) return true;
+            const list = Array.isArray(subProjects) ? subProjects : String(subProjects).split(',');
+            return list.map(s => String(s).trim().toUpperCase()).includes('ALL');
         }
 
         function getAuthorizedScopeList(scopes = currentUserScopes) {
             const allScopes = Object.keys(SCOPE_SUBPROJECTS);
             if (isAllScopesAllowed(scopes)) return allScopes;
-            return allScopes.filter(s => scopes.includes(s));
+            const list = Array.isArray(scopes) ? scopes : String(scopes).split(',');
+            const normalized = list.map(s => normalizeScopeName(s));
+            return allScopes.filter(s => normalized.includes(normalizeScopeName(s)));
+        }
+
+        // 範疇名稱正規化（去除半形/全形空白，並相容 範疇4 與 範疇四）
+        function normalizeScopeName(name) {
+            const s = String(name || '').replace(/[\s\u3000]+/g, '');
+            const map = { '範疇1': '範疇一', '範疇2': '範疇二', '範疇3': '範疇三', '範疇4': '範疇四' };
+            return map[s] || s;
+        }
+
+        // 子計畫名稱正規化（去除半形/全形空白，並相容「財務室」與「總務室」）
+        function normalizeSubProjectName(name) {
+            const trimmed = String(name || '').replace(/[\s\u3000]+/g, '');
+            return trimmed === '財務室' ? '總務室' : trimmed;
         }
 
         function getAuthorizedProcurementList() {
+            const rawScopes = Array.isArray(currentUserScopes) ? currentUserScopes : String(currentUserScopes || 'ALL').split(',');
+            const rawSubs = Array.isArray(currentUserSubProjects) ? currentUserSubProjects : String(currentUserSubProjects || 'ALL').split(',');
+            const allowedScopes = rawScopes.map(s => normalizeScopeName(s)).filter(Boolean);
+            const allowedSubs = rawSubs.map(sub => normalizeSubProjectName(sub)).filter(Boolean);
+
             return procurementList.filter(item => {
-                const scopeOk = isAllScopesAllowed() || currentUserScopes.includes(item.scope);
-                const subOk = isAllSubProjectsAllowed() || currentUserSubProjects.includes(item.subProject);
+                const itemScope = normalizeScopeName(item.scope);
+                const itemSub = normalizeSubProjectName(item.subProject);
+                const itemDept = normalizeSubProjectName(item.department);
+                const scopeOk = isAllScopesAllowed() || allowedScopes.includes(itemScope);
+                const matchTarget = (target) =>
+                    target && (
+                        allowedSubs.includes(target) ||
+                        allowedSubs.some(sub => sub && (target.includes(sub) || sub.includes(target)))
+                    );
+                const subOk = isAllSubProjectsAllowed() || matchTarget(itemDept) || matchTarget(itemSub);
                 return scopeOk && subOk;
             });
         }
@@ -1661,9 +1693,13 @@
             const keyword = (document.getElementById('auditSearchInput')?.value || '').toLowerCase().trim();
             const actionFilter = document.getElementById('auditActionFilter')?.value || 'ALL';
 
+            const allowedScopes = currentUserScopes.map(s => String(s || '').trim());
+            const allowedSubs = currentUserSubProjects.map(sub => normalizeSubProjectName(sub));
             const scopedLogs = auditLogs.filter(log => {
-                const scopeOk = isAllScopesAllowed() || !log.scope || log.scope === '全部範疇' || currentUserScopes.includes(log.scope);
-                const subOk = isAllSubProjectsAllowed() || !log.subProject || currentUserSubProjects.includes(log.subProject);
+                const logScope = String(log.scope || '').trim();
+                const logSub = normalizeSubProjectName(log.subProject);
+                const scopeOk = isAllScopesAllowed() || !logScope || logScope === '全部範疇' || allowedScopes.includes(logScope);
+                const subOk = isAllSubProjectsAllowed() || !logSub || allowedSubs.includes(logSub);
                 return scopeOk && subOk;
             });
 
@@ -1735,18 +1771,18 @@
 
                 if (result.status === 'success' && Array.isArray(result.data)) {
                     procurementList = result.data.map((item, index) => ({
-                        id: item.id ? String(item.id) : String(Date.now() + index),
-                        scope: item.scope || '',
-                        subProject: item.subProject || '',
-                        item: item.item || '',
+                        id: item.id ? String(item.id).trim() : String(Date.now() + index),
+                        scope: String(item.scope || '').trim(),
+                        subProject: normalizeSubProjectName(item.subProject),
+                        item: String(item.item || '').trim(),
                         budget: item.budget === '150萬以上' ? '150萬以上' : '150萬以下',
-                        serial: item.serial || '',
-                        status: STATUS_CONFIG[item.status] ? item.status : '未採購',
-                        statusOwner: item.statusOwner || '',
-                        department: item.department || '',
-                        applicant: item.applicant || '',
-                        applicantContact: item.applicantContact || '',
-                        notes: item.notes || ''
+                        serial: String(item.serial || '').trim(),
+                        status: STATUS_CONFIG[String(item.status || '').trim()] ? String(item.status || '').trim() : '未採購',
+                        statusOwner: String(item.statusOwner || '').trim(),
+                        department: String(item.department || '').trim(),
+                        applicant: String(item.applicant || '').trim(),
+                        applicantContact: String(item.applicantContact || '').trim(),
+                        notes: String(item.notes || '').trim()
                     }));
                     if (Array.isArray(result.auditLogs)) {
                         auditLogs = result.auditLogs.slice(0, 300);
@@ -2132,6 +2168,18 @@
             tableCount.textContent = `顯示 ${data.length} 筆資料`;
 
             if (data.length === 0) {
+                const scopeTxt = isAllScopesAllowed() ? '全部範疇' : currentUserScopes.join('、');
+                const subTxt = isAllSubProjectsAllowed() ? '全部子計畫' : currentUserSubProjects.join('、');
+                const hintP = emptyState.querySelector('p');
+                if (hintP) {
+                    const cloudPairs = Array.from(new Set(
+                        procurementList.map(i => `${i.scope || '(空)'}/${i.subProject || '(空)'}`)
+                    )).slice(0, 12);
+                    const cloudSummary = cloudPairs.length > 0
+                        ? `<br><span class="text-xs text-slate-400">雲端資料中的範疇/子計畫有：${escapeHtml(cloudPairs.join('、'))}</span>`
+                        : '';
+                    hintP.innerHTML = `目前雲端共有 <b>${procurementList.length}</b> 筆資料，您的帳號權限為：<b class="text-emerald-700">${escapeHtml(scopeTxt)} / ${escapeHtml(subTxt)}</b>。${cloudSummary}<br>若試算表中的「範疇」或「子計畫」名稱不完全一致，請點擊右上角「🔄 同步雲端資料」或請管理者確認試算表內容。`;
+                }
                 emptyState.classList.remove('hidden');
                 return;
             }
@@ -2263,10 +2311,10 @@
             const scope = document.getElementById('fieldScope').value;
             const subSelect = document.getElementById('fieldSubProject');
             const rawSubList = SCOPE_SUBPROJECTS[scope] || [];
+            const allowedSubs = currentUserSubProjects.map(sub => normalizeSubProjectName(sub));
             const subList = isAllSubProjectsAllowed()
                 ? rawSubList
-                : rawSubList.filter(sub => currentUserSubProjects.includes(sub));
-
+                : rawSubList.filter(sub => allowedSubs.includes(normalizeSubProjectName(sub)));
             subSelect.innerHTML = '';
 
             if (!scope) {
