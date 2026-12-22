@@ -724,6 +724,20 @@
                                 </label>
                             </div>
                         </div>
+
+                        <!-- 可檢視子計畫權限勾選區 -->
+                        <div class="bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <label class="text-[11px] font-extrabold text-emerald-950">🌿 授權可檢視與編輯的子計畫 <span class="text-rose-500">*</span></label>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-800 cursor-pointer">
+                                    <input type="checkbox" id="newUserSubProjectAll" checked onchange="toggleNewUserAllSubProjects(this)" class="rounded text-emerald-600 focus:ring-emerald-500">
+                                    <span>🌐 全部子計畫</span>
+                                </label>
+                            </div>
+                            <div id="newUserSubProjectsContainer" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-bold text-slate-700">
+                                <!-- 由 JS 依勾選範疇動態產生 -->
+                            </div>
+                        </div>
                         <div class="flex justify-end pt-1">
                             <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-slate-950 font-black text-xs shadow cursor-pointer flex items-center gap-1">
                                 <span>✨</span> 儲存並同步至雲端
@@ -745,7 +759,7 @@
                                             <th class="py-2.5 px-3">登入帳號</th>
                                             <th class="py-2.5 px-3">顯示名稱</th>
                                             <th class="py-2.5 px-3">登入密碼</th>
-                                            <th class="py-2.5 px-3">授權可見範疇</th>
+                                            <th class="py-2.5 px-3">授權範疇 / 子計畫</th>
                                             <th class="py-2.5 px-3 text-center">操作</th>
                                         </tr>
                                     </thead>
@@ -1026,13 +1040,13 @@
         let budgetChartInstance = null;
         let selectedDashboardScope = 'ALL';
 
-        // 預設帳號設定與動態帳號庫
+        // 預設帳號設定與動態帳號庫（含子計畫授權）
         const DEFAULT_ACCOUNTS = {
-            'admin': { password: '888', role: 'admin', label: '管理者 (admin)', scopes: ['ALL'] },
-            'A1-1': { password: '1234', role: 'investigator', label: '江偲萍', scopes: ['範疇一'] },
-            'A1-2': { password: '1234', role: 'investigator', label: '曾幼玲', scopes: ['範疇二'] },
-            'A1-3': { password: '1234', role: 'investigator', label: '林如胤', scopes: ['範疇三'] },
-            'A1-4': { password: '1234', role: 'investigator', label: '王映繻', scopes: ['範疇四'] }
+            'admin': { password: '888', role: 'admin', label: '管理者 (admin)', scopes: ['ALL'], subProjects: ['ALL'] },
+            'A1-1': { password: '1234', role: 'investigator', label: '江偲萍', scopes: ['範疇一'], subProjects: ['ALL'] },
+            'A1-2': { password: '1234', role: 'investigator', label: '曾幼玲', scopes: ['範疇二'], subProjects: ['ALL'] },
+            'A1-3': { password: '1234', role: 'investigator', label: '林如胤', scopes: ['範疇三'], subProjects: ['ALL'] },
+            'A1-4': { password: '1234', role: 'investigator', label: '王映繻', scopes: ['範疇四'], subProjects: ['ALL'] }
         };
 
         let userAccounts = {};
@@ -1040,6 +1054,7 @@
         let currentAccountName = null;
         let currentAccountLabel = null;
         let currentUserScopes = ['ALL'];
+        let currentUserSubProjects = ['ALL'];
         let pendingExcelRows = [];
         let auditLogs = [];
 
@@ -1054,6 +1069,9 @@
                     Object.keys(userAccounts).forEach(acc => {
                         if (!Array.isArray(userAccounts[acc].scopes) || userAccounts[acc].scopes.length === 0) {
                             userAccounts[acc].scopes = ['ALL'];
+                        }
+                        if (!Array.isArray(userAccounts[acc].subProjects) || userAccounts[acc].subProjects.length === 0) {
+                            userAccounts[acc].subProjects = ['ALL'];
                         }
                     });
                 } catch (e) {
@@ -1095,6 +1113,10 @@
             return Array.isArray(scopes) && scopes.includes('ALL');
         }
 
+        function isAllSubProjectsAllowed(subProjects = currentUserSubProjects) {
+            return Array.isArray(subProjects) && subProjects.includes('ALL');
+        }
+
         function getAuthorizedScopeList(scopes = currentUserScopes) {
             const allScopes = Object.keys(SCOPE_SUBPROJECTS);
             if (isAllScopesAllowed(scopes)) return allScopes;
@@ -1102,13 +1124,11 @@
         }
 
         function getAuthorizedProcurementList() {
-            if (isAllScopesAllowed()) return procurementList;
-            return procurementList.filter(item => currentUserScopes.includes(item.scope));
-        }
-
-        function formatScopeBadgeText(scopes) {
-            if (!scopes || scopes.includes('ALL')) return '🌐 全部範疇';
-            return scopes.join('、');
+            return procurementList.filter(item => {
+                const scopeOk = isAllScopesAllowed() || currentUserScopes.includes(item.scope);
+                const subOk = isAllSubProjectsAllowed() || currentUserSubProjects.includes(item.subProject);
+                return scopeOk && subOk;
+            });
         }
 
         function checkPasswordMatch() {
@@ -1189,6 +1209,7 @@
             currentAccountName = username;
             currentAccountLabel = account.label || username;
             currentUserScopes = Array.isArray(account.scopes) && account.scopes.length > 0 ? account.scopes : ['ALL'];
+            currentUserSubProjects = Array.isArray(account.subProjects) && account.subProjects.length > 0 ? account.subProjects : ['ALL'];
 
             const roleIcon = document.getElementById('roleIcon');
             const roleLabel = document.getElementById('roleLabel');
@@ -1203,7 +1224,8 @@
             } else {
                 roleIcon.textContent = '🔍';
                 const scopeHint = isAllScopesAllowed() ? '全部範疇' : currentUserScopes.join('、');
-                roleLabel.textContent = `${currentAccountLabel} (${scopeHint})`;
+                const subHint = isAllSubProjectsAllowed() ? '全部子計畫' : currentUserSubProjects.join('、');
+                roleLabel.textContent = `${currentAccountLabel} (${scopeHint} / ${subHint})`;
                 btnExcelImport.classList.add('hidden');
                 btnUserManage.classList.add('hidden');
             }
@@ -1220,6 +1242,7 @@
             currentAccountName = null;
             currentAccountLabel = null;
             currentUserScopes = ['ALL'];
+            currentUserSubProjects = ['ALL'];
             document.getElementById('loginUsername').value = '';
             document.getElementById('loginPassword').value = '';
             document.getElementById('loginPassword').type = 'password';
@@ -1233,6 +1256,7 @@
         function openUserManageModal() {
             if (currentUserRole !== 'admin') return;
             renderUserListTable();
+            renderNewUserSubProjectCheckboxes(['ALL']);
             document.getElementById('userManageModal').classList.remove('hidden');
         }
 
@@ -1245,12 +1269,70 @@
             checkboxes.forEach(cb => {
                 cb.checked = allCheckbox.checked;
             });
+            renderNewUserSubProjectCheckboxes();
         }
 
         function syncNewUserAllCheckbox() {
             const checkboxes = Array.from(document.querySelectorAll('input[name="newUserScopes"]'));
             const allChecked = checkboxes.every(cb => cb.checked);
             document.getElementById('newUserScopeAll').checked = allChecked;
+            renderNewUserSubProjectCheckboxes();
+        }
+
+        function toggleNewUserAllSubProjects(allCheckbox) {
+            document.querySelectorAll('input[name="newUserSubProjects"]').forEach(cb => {
+                cb.checked = allCheckbox.checked;
+            });
+        }
+
+        function syncNewUserAllSubProjectsCheckbox() {
+            const checkboxes = Array.from(document.querySelectorAll('input[name="newUserSubProjects"]'));
+            document.getElementById('newUserSubProjectAll').checked = checkboxes.length > 0 && checkboxes.every(cb => cb.checked);
+        }
+
+        function renderNewUserSubProjectCheckboxes(presetSubProjects = null) {
+            const container = document.getElementById('newUserSubProjectsContainer');
+            const allSubCheckbox = document.getElementById('newUserSubProjectAll');
+            if (!container || !allSubCheckbox) return;
+
+            const isAllScopes = document.getElementById('newUserScopeAll')?.checked;
+            const selectedScopes = isAllScopes
+                ? Object.keys(SCOPE_SUBPROJECTS)
+                : Array.from(document.querySelectorAll('input[name="newUserScopes"]:checked')).map(cb => cb.value);
+
+            const currentlyChecked = presetSubProjects
+                ? presetSubProjects
+                : (allSubCheckbox.checked
+                    ? ['ALL']
+                    : Array.from(document.querySelectorAll('input[name="newUserSubProjects"]:checked')).map(cb => cb.value));
+
+            const isPresetAll = currentlyChecked.includes('ALL');
+
+            const candidateSubs = [];
+            selectedScopes.forEach(sc => {
+                (SCOPE_SUBPROJECTS[sc] || []).forEach(sub => {
+                    if (!candidateSubs.includes(sub)) candidateSubs.push(sub);
+                });
+            });
+
+            container.innerHTML = '';
+            if (candidateSubs.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-[11px] text-slate-500 italic py-1">請先在上方勾選至少一個範疇，以顯示對應的子計畫</div>`;
+                return;
+            }
+
+            allSubCheckbox.checked = isPresetAll || (candidateSubs.length > 0 && candidateSubs.every(sub => currentlyChecked.includes(sub)));
+
+            candidateSubs.forEach(sub => {
+                const isChecked = isPresetAll || currentlyChecked.includes(sub);
+                const label = document.createElement('label');
+                label.className = 'flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200/70 cursor-pointer hover:bg-emerald-50';
+                label.innerHTML = `
+                    <input type="checkbox" name="newUserSubProjects" value="${escapeHtml(sub)}" ${isChecked ? 'checked' : ''} onchange="syncNewUserAllSubProjectsCheckbox()" class="rounded text-emerald-600 focus:ring-emerald-500">
+                    <span class="truncate">${escapeHtml(sub)}</span>
+                `;
+                container.appendChild(label);
+            });
         }
 
         function renderUserListTable() {
@@ -1263,6 +1345,7 @@
                 const info = userAccounts[acc];
                 const isAdmin = info.role === 'admin';
                 const scopes = info.scopes || ['ALL'];
+                const subProjects = info.subProjects || ['ALL'];
                 const tr = document.createElement('tr');
                 tr.className = 'hover:bg-amber-50/40 transition-colors';
 
@@ -1275,11 +1358,20 @@
                     ).join('');
                 }
 
+                let subBadgesHtml = '';
+                if (isAdmin || subProjects.includes('ALL')) {
+                    subBadgesHtml = `<div class="mt-1"><span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200">🌐 全部子計畫</span></div>`;
+                } else {
+                    subBadgesHtml = `<div class="mt-1 flex flex-wrap gap-1">${subProjects.map(sub =>
+                        `<span class="inline-block px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">🌿 ${escapeHtml(sub)}</span>`
+                    ).join('')}</div>`;
+                }
+
                 tr.innerHTML = `
                     <td class="py-2.5 px-3 font-extrabold text-slate-800">${escapeHtml(acc)}</td>
                     <td class="py-2.5 px-3 text-slate-600">${escapeHtml(info.label || acc)}</td>
                     <td class="py-2.5 px-3 font-mono text-slate-700 bg-slate-50/80">${escapeHtml(info.password)}</td>
-                    <td class="py-2.5 px-3">${scopeBadgesHtml}</td>
+                    <td class="py-2.5 px-3">${scopeBadgesHtml}${subBadgesHtml}</td>
                     <td class="py-2.5 px-3 text-center whitespace-nowrap">
                         ${isAdmin
                             ? '<span class="text-[11px] text-slate-400 font-bold">系統預設</span>'
@@ -1307,6 +1399,8 @@
             document.querySelectorAll('input[name="newUserScopes"]').forEach(cb => {
                 cb.checked = isAll || scopes.includes(cb.value);
             });
+            const subProjects = Array.isArray(info.subProjects) && info.subProjects.length > 0 ? info.subProjects : ['ALL'];
+            renderNewUserSubProjectCheckboxes(subProjects);
             showToast(`已載入「${acc}」設定，修改後按儲存即可更新`, '✏️');
         }
 
@@ -1332,6 +1426,17 @@
                 ? ['ALL']
                 : checkedScopes;
 
+            const isAllSubChecked = document.getElementById('newUserSubProjectAll').checked;
+            const checkedSubs = Array.from(document.querySelectorAll('input[name="newUserSubProjects"]:checked')).map(cb => cb.value);
+            if (!isAllSubChecked && checkedSubs.length === 0) {
+                showToast('請至少勾選一個授權可檢視的子計畫！', '⚠️');
+                return;
+            }
+            const allAvailableSubs = Array.from(document.querySelectorAll('input[name="newUserSubProjects"]'));
+            const finalSubProjects = (isAllSubChecked || checkedSubs.length === allAvailableSubs.length)
+                ? ['ALL']
+                : checkedSubs;
+
             const isUpdate = Boolean(userAccounts[acc]);
             const existingRole = isUpdate ? userAccounts[acc].role : 'investigator';
 
@@ -1339,12 +1444,15 @@
                 password: pwd,
                 role: existingRole,
                 label: displayName || acc,
-                scopes: existingRole === 'admin' ? ['ALL'] : finalScopes
+                scopes: existingRole === 'admin' ? ['ALL'] : finalScopes,
+                subProjects: existingRole === 'admin' ? ['ALL'] : finalSubProjects
             };
 
             saveUserAccounts(true);
             renderUserListTable();
             document.getElementById('addUserForm').reset();
+            document.getElementById('newUserSubProjectAll').checked = true;
+            renderNewUserSubProjectCheckboxes(['ALL']);
             showToast(isUpdate ? `已更新並同步帳號「${acc}」至雲端！` : `已新增並同步使用者「${acc}」至雲端！`, '✅');
         }
 
@@ -1553,9 +1661,11 @@
             const keyword = (document.getElementById('auditSearchInput')?.value || '').toLowerCase().trim();
             const actionFilter = document.getElementById('auditActionFilter')?.value || 'ALL';
 
-            const scopedLogs = isAllScopesAllowed()
-                ? auditLogs
-                : auditLogs.filter(log => !log.scope || log.scope === '全部範疇' || currentUserScopes.includes(log.scope));
+            const scopedLogs = auditLogs.filter(log => {
+                const scopeOk = isAllScopesAllowed() || !log.scope || log.scope === '全部範疇' || currentUserScopes.includes(log.scope);
+                const subOk = isAllSubProjectsAllowed() || !log.subProject || currentUserSubProjects.includes(log.subProject);
+                return scopeOk && subOk;
+            });
 
             const filtered = scopedLogs.filter(log => {
                 const matchAction = actionFilter === 'ALL' || log.action === actionFilter;
@@ -2152,7 +2262,10 @@
         function updateSubProjectOptions(selectedSubProject = '') {
             const scope = document.getElementById('fieldScope').value;
             const subSelect = document.getElementById('fieldSubProject');
-            const subList = SCOPE_SUBPROJECTS[scope] || [];
+            const rawSubList = SCOPE_SUBPROJECTS[scope] || [];
+            const subList = isAllSubProjectsAllowed()
+                ? rawSubList
+                : rawSubList.filter(sub => currentUserSubProjects.includes(sub));
 
             subSelect.innerHTML = '';
 
